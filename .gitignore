@@ -1,0 +1,26 @@
+# ---------- Node ----------
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---------- 训练 / 采样产物 ----------
+# ckpt.json 每个约 5.6 MB（权重 base64），可用 node train.js 重新生成
+out-*/
+ckpt*.json
+*.ckpt
+
+# ---------- 数据集二进制 ----------
+# input.txt 是原始文本（要进库），下面这些都由 node prepare.js 从它生成
+data/**/*.bin
+data/**/meta.json
+
+# ---------- 临时调试 ----------
+tmp*.js
+*.log
+
+# ---------- 编辑器 / 系统 ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
