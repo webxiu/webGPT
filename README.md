@@ -1,4 +1,4 @@
-# jsGPT —— 用纯 JavaScript 重写 nanoGPT
+# webGPT —— 用纯 JavaScript 重写 nanoGPT
 
 这个项目把你给的三条 Python 命令，用**纯 JavaScript（只有 Node 标准库，零依赖）**重写了一遍：
 
@@ -18,7 +18,7 @@
 ## 1. 快速开始
 
 ```bash
-cd E:\develop\server\python\jsGPT
+cd E:\develop\server\python\webGPT
 
 node prepare.js       # 1) 文本 -> token id（train.bin / val.bin / meta.json）
 node gradcheck.js     # 2) 体检：校验手写反向传播的梯度是否正确（几秒钟）
@@ -37,8 +37,10 @@ node bench.js --n_layer=4 --n_head=4 --n_embd=128 --block_size=64 --batch_size=1
 npm run train:quick   # 200 iter 的小跑，十来分钟就能看到「像中文但还不通顺」的输出
 ```
 
-> 注意：`data/shakespeare_char/input.txt` 目录名叫 shakespeare，但**你本机这个文件其实是中文文本**（卡耐基《人性的弱点》片段，143,653 字，词表 2,204）。
-> 想跑真正的莎士比亚，把 `input.txt` 换成 `input_莎士比亚.txt`（或删掉重下）后重新 `node prepare.js` 即可，词表会变成 65。
+> 数据从哪来：`data/shakespeare_char/input.txt` 不存在时，`node prepare.js` 会从作者的仓库下载
+> `https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt`
+> （1,115,394 字符，词表 65）。想换成别的语料：`node prepare.js --input=某本书.pdf`，
+> 或 `node prepare.js --url=https://.../xxx.txt`。
 
 ---
 
@@ -65,7 +67,7 @@ npm run train:quick   # 200 iter 的小跑，十来分钟就能看到「像中�
 ## 3. 目录结构与「Python → JS」对照
 
 ```
-jsGPT/
+webGPT/
 ├── prepare.js                 ← data/shakespeare_char/prepare.py
 ├── train.js                   ← train.py
 ├── sample.js                  ← sample.py
@@ -206,7 +208,7 @@ for (i = 0; i < max_new_tokens; i++) {
 - ❌ 普通 `Float32Array` 传给 worker 会被**复制**：一次矩阵乘就要复制几 MB，比算还慢。
 - ✅ 用 `SharedArrayBuffer`（SAB）：所有线程看到同一块内存，零复制。
 
-具体做法（[src/pool.js](file:///E:/develop/server/python/jsGPT/src/pool.js)）：
+具体做法（[src/pool.js](file:///E:/develop/server/python/webGPT/src/pool.js)）：
 
 ```
 主线程:  x/W 拷进共享缓冲 -> postMessage(任务描述: 6 个整数) -> 自己也抢一块干活
@@ -246,7 +248,7 @@ node bench.js --workers=0 ; node bench.js --workers=8   # 直接对比算力
 
 ## 5. 和 Python 版的差异
 
-| 项 | nanoGPT | jsGPT |
+| 项 | nanoGPT | webGPT |
 | --- | --- | --- |
 | 数值精度 | float32 / bfloat16 / fp16 | 只有 float32（Float32Array） |
 | 设备 | cuda / cpu / mps | 只有 CPU（所以 `--device` 被忽略） |

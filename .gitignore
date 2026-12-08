@@ -10,8 +10,13 @@ out-*/
 ckpt*.json
 *.ckpt
 
-# ---------- 数据集二进制 ----------
-# input.txt 是原始文本（要进库），下面这些都由 node prepare.js 从它生成
+# ---------- 数据集 ----------
+# data/ 下是按「文件名 + 内容 hash」建的本地语料（抽取出的正文 + 原始上传文件），
+# 属于本机数据（还有版权/体积问题），不进库；只保留已经跟踪的内置样例目录
+data/*
+!data/shakespeare_char/
+
+# input.txt 是原始文本，下面这些都由 node prepare.js 从它生成
 data/**/*.bin
 data/**/meta.json
 

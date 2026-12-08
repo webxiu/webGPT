@@ -1,11 +1,12 @@
 {
-  "name": "jsgpt",
+  "name": "webgpt",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "nanoGPT 的纯 JavaScript 复刻：不用 tensorflow.js，手写自动求导 + GPT 训练/采样",
   "main": "train.js",
   "scripts": {
+    "web": "node server.js",
     "prep": "node prepare.js",
     "gradcheck": "node gradcheck.js",
     "bench": "node bench.js",
@@ -15,5 +16,8 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
   }
 }
