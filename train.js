@@ -17,11 +17,11 @@
 import { AdamW, clipGradNorm, getLr } from './src/optim.js';
 import { GPT, GPTConfig } from './src/model.js';
 import { backward, mulScalar, setGradEnabled } from './src/tensor.js';
+import { buildConfig, toOutputDir } from './src/args.js';
 import { getBatch, loadBin } from './src/dataLoader.js';
 import { initPool, shutdownPool } from './src/pool.js';
 import { loadCheckpoint, saveCheckpoint } from './src/checkpoint.js';
 
-import { buildConfig } from './src/args.js';
 import fs from 'node:fs';
 import { loadMeta } from './src/tokenizer.js';
 import { makeRng } from './src/rng.js';
@@ -76,6 +76,8 @@ const defaults = {
 };
 
 const { cfg, configPath } = await buildConfig(defaults, process.argv.slice(2));
+// 产物统一进 output/：--out_dir=foo 这种裸名字也自动变成 output/foo
+cfg.out_dir = toOutputDir(cfg.out_dir);
 
 console.log('='.repeat(72));
 if (configPath) console.log(`config file: ${configPath}`);

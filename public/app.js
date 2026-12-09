@@ -522,9 +522,10 @@ function selectDataset(dir) {
   state.dataset = dir;
 
   // 已经训练过就继续用原来的输出目录（train.js 会从 ckpt.json 接着练），否则新建一个同名目录
+  // 产物统一在 output/ 下，目录名就是数据集目录名
   const latest = ds.ckpts[0];
-  $('outDir').value = latest ? latest.outDir : `out-${dir}`;
-  $('sampleOutDir').value = latest ? latest.outDir : `out-${dir}`;
+  $('outDir').value = latest ? latest.outDir : `output/${dir}`;
+  $('sampleOutDir').value = latest ? latest.outDir : `output/${dir}`;
 
   for (const el of $('dsList').children) {
     if (el.dataset?.dir) el.classList.toggle('active', el.dataset.dir === dir);
@@ -571,7 +572,7 @@ async function refresh() {
     if (state.dataset) {
       const ds = state.datasets.find((d) => d.dir === state.dataset);
       const outDir = $('outDir');
-      if (!outDir.value.trim() && ds) outDir.value = ds.ckpts[0]?.outDir ?? `out-${ds.dir}`;
+      if (!outDir.value.trim() && ds) outDir.value = ds.ckpts[0]?.outDir ?? `output/${ds.dir}`;
     }
     renderDatasetInfo();
 

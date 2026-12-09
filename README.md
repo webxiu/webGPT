@@ -21,7 +21,7 @@
 | Python（nanoGPT） | JS（本项目） |
 | --- | --- |
 | `python data/shakespeare_char/prepare.py` | `node prepare.js` |
-| `python sample.py --out_dir=out-shakespeare-char` | `node sample.js --out_dir=out-shakespeare-char` |
+| `python sample.py --out_dir=out-shakespeare-char` | `node sample.js --out_dir=output/shakespeare_char` |
 | `python train.py config/train_shakespeare_char.py --device=cpu --compile=False --eval_iters=20 --log_interval=1 --block_size=64 --batch_size=12 --n_layer=4 --n_head=4 --n_embd=128 --max_iters=2000 --lr_decay_iters=2000 --dropout=0.0` | `node train.js config/train_shakespeare_char.js --device=cpu --compile=False --eval_iters=20 --log_interval=1 --block_size=64 --batch_size=12 --n_layer=4 --n_head=4 --n_embd=128 --max_iters=2000 --lr_decay_iters=2000 --dropout=0.0` |
 
 命令行参数的解析规则也和 nanoGPT 的 `configurator.py` 一样：**第一个不带 `--` 的参数是配置文件，其余 `--key=value` 覆盖配置项**。
@@ -67,7 +67,7 @@ node gradcheck.js     # 2) 体检：校验手写反向传播的梯度是否正�
 node train.js config/train_shakespeare_char.js --eval_iters=20 --log_interval=1 \
   --block_size=64 --batch_size=12 --n_layer=4 --n_head=4 --n_embd=128 \
   --max_iters=2000 --lr_decay_iters=2000 --dropout=0.0
-node sample.js --out_dir=out-shakespeare-char     # 3) 用训练好的权重生成文本
+node sample.js --out_dir=output/shakespeare_char     # 3) 用训练好的权重生成文本
 ```
 
 几个好用的附加命令：
@@ -78,7 +78,7 @@ node bench.js --n_layer=4 --n_head=4 --n_embd=128 --block_size=64 --batch_size=1
 
 npm run train:quick   # 200 iter 的小跑，几分钟就能看到「像样但还不通顺」的输出
 npm run prep          # = node prepare.js
-npm run sample        # = node sample.js --out_dir=out-shakespeare-char
+npm run sample        # = node sample.js --out_dir=output/shakespeare_char
 ```
 
 > 数据从哪来：`data/shakespeare_char/input.txt` 不存在时，`node prepare.js` 会从上游仓库下载
@@ -118,8 +118,9 @@ data/
 
 - **同一份文件**再传一次：目录和 hash 完全一样，日志会提示「和之前的文件内容完全一致，已复用原数据集」，旧的 `.bin` 保留，不会白跑一遍 prepare。
 - **同名但内容不同**：两个目录、两个 hash，互不覆盖，列表里都在，选中哪个练哪个。
-- 训练产物在 `out-<数据集目录>/`（例：`out-人性的弱点__ba7450a012`）。列表里已经训练过的数据集，
-  选中时输出目录会自动填成最近一次的 `out-*`，所以「再点训练」是续训，而不是从零重来。
+- 训练产物统一在 `output/<数据集目录>/`（例：`output/人性的弱点__ba7450a012`），和 `data/` 同级、目录名一一对应，
+  根目录不再散着一个个 `out-*`。列表里已经训练过的数据集，
+  选中时输出目录会自动填成 `output/<数据集目录>`，所以「再点训练」是续训，而不是从零重来。
 - 每个数据集后面的徽标直接告诉你状态：`待 prepare` / `已建词表` / `已训练 N`。
 
 ### 2.3 乱码不会白练一场
@@ -196,7 +197,7 @@ webGPT/
 │   ├── rng.js                 ← torch.manual_seed / randn / randint / multinomial
 │   ├── extract.js             ← 新增：txt/md/docx/doc/pdf → 纯文本 + 乱码判定
 │   └── args.js                ← configurator.py
-└── out-<数据集>/ckpt.json     ← 训练产物（权重 + 配置 + 进度）
+└── output/<数据集目录>/ckpt.json ← 训练产物（权重 + 配置 + 进度），目录名和 data/ 一一对应
 ```
 
 逐个算子对照：
@@ -371,7 +372,7 @@ node bench.js --workers=0 ; node bench.js --workers=8   # 直接对比算力
 
 ---
 
-## 7. 实测结果（当时用 `out-demo/` 跑出来的，该目录已清理）
+## 7. 实测结果（当时用 `output/demo/` 跑出来的，该目录已清理）
 
 200 iter（单线程约 12 分钟；8 workers 约 3 分钟）训练日志：
 
@@ -391,7 +392,7 @@ step 200: train loss 4.8735, val loss 5.0202
 
 > 那次跑的是中文语料（词表 2204）；换成默认的 tinyshakespeare（词表 65），`step 0` 会落在 `ln(65) ≈ 4.17` 附近。
 
-训练 200 步后 `node sample.js --out_dir=out-demo` 的输出（节选）：
+训练 200 步后 `node sample.js --out_dir=output/demo` 的输出（节选）：
 
 ```
      ”    34
@@ -410,10 +411,10 @@ step 200: train loss 4.8735, val loss 5.0202
 想立刻自己看效果，不用等两小时：
 
 ```bash
-node sample.js --out_dir=out-demo --num_samples=2 --max_new_tokens=200
+node sample.js --out_dir=output/demo --num_samples=2 --max_new_tokens=200
 ```
 
-> `out-*/`、`data/*`（内置样例除外）都在 `.gitignore` 里（权重每个约 5.6 MB，数据集能用 `node prepare.js`
+> `output/`、`data/*`（内置样例除外）都在 `.gitignore` 里（权重每个约 5.6 MB，数据集能用 `node prepare.js`
 > 或网页重新上传重建），所以新克隆的仓库里没有任何训练产物——按第 1 节跑一次就有了。
 
 ---
@@ -436,9 +437,9 @@ node sample.js --out_dir=out-demo --num_samples=2 --max_new_tokens=200
 
 ## 9. 常见问题
 
-**Q：`data/`、`out-*/` 要不要提交 git？**
+**Q：`data/`、`output/` 要不要提交 git？**
 
-不要。`.gitignore` 已忽略 `data/*`（只放行内置的 `data/shakespeare_char`）和 `out-*/`：
+不要。`.gitignore` 已忽略 `data/*`（只放行内置的 `data/shakespeare_char`）和 `/output/`：
 
 - `*.bin` 几 MB，`node prepare.js` 一条命令就能重建
 - `ckpt.json` 每个 5～6 MB，是训练产物
@@ -460,11 +461,13 @@ node sample.js --out_dir=out-demo --num_samples=2 --max_new_tokens=200
 
 纯 JS 只有 CPU 实现，这两个参数只是为了「命令能原样照抄」而被接受、然后忽略（见第 6 节）。
 
-**Q：输出目录到底是 `out-shakespeare-char` 还是 `out-shakespeare_char`？**
+**Q：输出目录叫什么名字？**
 
-CLI 的默认值写在 `config/train_shakespeare_char.js` 里（`out-shakespeare-char`，连字符）；
-网页里留空则是 `out-<数据集目录>`（`out-shakespeare_char`，下划线）。两个名字都存在过，只是命名规则不同——
-在网页数据集列表里选中一项，它会自动把真实存在的那个目录填进去，跟着填就不会找错。
+就是数据集目录名：`output/shakespeare_char`、`output/人性的弱点__ba7450a012` —— 和 `data/` 下的一一对应，
+不再加 `out-` 前缀。CLI 和网页两条路用的是同一个名字，跟着网页里填充的值就不会找错。
+
+所有训练/采样产物都统一在 `output/` 下（和 `data/` 同级）；命令行里写裸名字 `--out_dir=foo` 也会自动落进 `output/foo`，
+只有绝对路径会原样放行。
 
 **Q：为什么生成的中文「像中文但胡说」？**
 

@@ -24,6 +24,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DATA_DIR = path.join(ROOT, 'data');
 const CONFIG_DIR = path.join(ROOT, 'config');
+// 训练/采样产物统一放 output/（和 data/ 同级），别散在根目录
+const OUTPUT_DIR = path.join(ROOT, 'output');
 
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 5178);
@@ -181,6 +183,22 @@ function safeName(raw, fallback = 'mydata') {
   return name;
 }
 
+/**
+ * 输出目录参数：允许 `output/名字` 或裸名字（自动落到 output/ 下）。
+ * 每段都按 safeName 的规则校验，防路径穿越。
+ */
+function safeOutDir(raw, fallback = 'out') {
+  const name = String(raw ?? '').trim() || fallback;
+  const parts = name.replace(/\\/g, '/').split('/');
+  if (parts.length > 2) {
+    throw new Error('输出目录格式：output/名字 或 名字');
+  }
+  for (const p of parts) {
+    safeName(p); // 规则不够就抛同一套错误
+  }
+  return parts.length === 1 ? `output/${parts[0]}` : parts.join('/');
+}
+
 function statOf(file) {
   try {
     return fs.statSync(file);
@@ -263,18 +281,24 @@ function listDatasets() {
 function readCheckpointTail(file) {
   try {
     const st = fs.statSync(file);
-    const len = Math.min(8192, st.size);
-    const buf = Buffer.alloc(len);
+    const n = Math.min(8192, st.size);
     const fd = fs.openSync(file, 'r');
+    let text;
     try {
-      fs.readSync(fd, buf, 0, len, Math.max(0, st.size - len));
+      const readAt = (pos, len) => {
+        const buf = Buffer.alloc(len);
+        fs.readSync(fd, buf, 0, len, pos);
+        return buf.toString('utf8');
+      };
+      // 头尾各读一块：本项目和 RustGPT 的 ckpt 完全互通，但 JSON 字段顺序不同——
+      // 这边把 iter_num / best_val_loss 写在尾部，RustGPT 按字母序把它们排在头部
+      text = readAt(0, n) + (st.size > n ? readAt(st.size - n, n) : '');
     } finally {
       fs.closeSync(fd);
     }
-    const tail = buf.toString('utf8');
-    const iter = /"iter_num"\s*:\s*(\d+)/.exec(tail);
-    const loss = /"best_val_loss"\s*:\s*(-?[\d.eE+]+)/.exec(tail);
-    const dataset = /"dataset"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(tail);
+    const iter = /"iter_num"\s*:\s*(\d+)/.exec(text);
+    const loss = /"best_val_loss"\s*:\s*(-?[\d.eE+]+)/.exec(text);
+    const dataset = /"dataset"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(text);
     return {
       iterNum: iter ? Number(iter[1]) : null,
       bestValLoss: loss ? Number(loss[1]) : null,
@@ -288,13 +312,15 @@ function readCheckpointTail(file) {
 
 function listOutDirs() {
   const items = [];
-  for (const d of fs.readdirSync(ROOT, { withFileTypes: true })) {
-    if (!d.isDirectory() || d.name.startsWith('.') || d.name === 'node_modules') continue;
-    const ckpt = path.join(ROOT, d.name, 'ckpt.json');
+  if (!fs.existsSync(OUTPUT_DIR)) return items;
+  for (const d of fs.readdirSync(OUTPUT_DIR, { withFileTypes: true })) {
+    if (!d.isDirectory() || d.name.startsWith('.')) continue;
+    const ckpt = path.join(OUTPUT_DIR, d.name, 'ckpt.json');
     const st = statOf(ckpt);
     if (!st) continue;
     items.push({
-      name: d.name,
+      // 给前端的是相对 ROOT 的路径，train/sample 传回来原样可用
+      name: `output/${d.name}`,
       sizeMB: Number((st.size / 1048576).toFixed(1)),
       ...readCheckpointTail(ckpt),
     });
@@ -470,8 +496,8 @@ function handleTrain(body) {
     throw new Error(`data/${dataset} 还没 prepare（缺 train.bin），先点 Prepare`);
   }
 
-  // 不填输出目录就按数据集各自分开：out-<数据集目录>，避免不同文件互相覆盖
-  const outDir = body.outDir ? safeName(body.outDir) : `out-${dataset}`;
+  // 不填输出目录就用数据集目录名本身：output/<数据集>，和 data/<数据集> 一一对应
+  const outDir = safeOutDir(body.outDir, dataset);
 
   args.push(
     ...pairArgs({
@@ -508,7 +534,7 @@ function handleSample(body) {
   const seed = numberOrUndefined(body.seed) ?? Math.floor(Math.random() * 1e9);
   args.push(
     ...pairArgs({
-      out_dir: body.outDir ? safeName(body.outDir) : undefined,
+      out_dir: body.outDir ? safeOutDir(body.outDir) : undefined,
       start: body.prompt ? String(body.prompt) : undefined,
       num_samples: numberOrUndefined(body.numSamples),
       max_new_tokens: numberOrUndefined(body.maxNewTokens),
@@ -744,11 +770,9 @@ server.on('error', (err) => {
 
 server.listen(PORT, HOST, () => {
   const url = `http://${HOST}:${PORT}`;
-  console.log('webGPT web 控制台已启动');
-  console.log(`  地址：${url}`);
-  console.log(`  目录：${ROOT}`);
-  console.log(`  支持：${SUPPORTED_LABEL}`);
-  console.log('  Ctrl+C 退出');
+  console.log('WebGPT web 控制台已启动');
+  console.log(`地址：${url}`);
+  console.log(`目录：${ROOT}`);
   openBrowser(url);
 });
 

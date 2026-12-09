@@ -8,7 +8,7 @@
  *     --lr_decay_iters=2000 --dropout=0.0
  */
 export default {
-  out_dir: 'out-shakespeare-char',
+  out_dir: 'output/shakespeare_char',
   eval_interval: 250, // 这个数据集很小，容易过拟合，所以评估勤一点
   eval_iters: 200,
   log_interval: 10,

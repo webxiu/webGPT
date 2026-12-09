@@ -21,7 +21,7 @@ function parseValue(raw) {
   if (/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return parseFloat(s);
   // 'xxx' / "xxx" / 'xxx' 这类带引号的字符串
   if (/^'.*'$/.test(s) || /^".*"$/.test(s)) return s.slice(1, -1);
-  return s; // 裸字符串，例如 out-shakespeare-char
+  return s; // 裸字符串，例如 shakespeare_char
 }
 
 /**
@@ -63,4 +63,16 @@ export async function buildConfig(defaults, argv) {
   if (configPath) Object.assign(cfg, await loadConfigFile(configPath));
   Object.assign(cfg, overrides);
   return { cfg, configPath, overrides };
+}
+
+/**
+ * 训练/采样产物统一放 output/：相对路径一律挂到 output/ 下面
+ * （已经以 output/ 开头的原样保留，绝对路径不动 —— CLI 想放别处仍然可以）。
+ * 这样命令行老的写法 `--out_dir=foo` 也照样落进 output/foo。
+ */
+export function toOutputDir(dir) {
+  const d = String(dir ?? '').trim() || 'output/out';
+  if (path.isAbsolute(d)) return d;
+  const norm = d.replace(/\\/g, '/');
+  return norm === 'output' || norm.startsWith('output/') ? norm : `output/${norm}`;
 }

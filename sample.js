@@ -2,16 +2,16 @@
  * sample.js —— 对应 nanoGPT 的 sample.py
  *
  * 用法：
- *   node sample.js --out_dir=out-shakespeare-char
- *   node sample.js --out_dir=out-shakespeare-char --start='ROMEO:' --num_samples=3 --max_new_tokens=300
+ *   node sample.js --out_dir=output/shakespeare_char
+ *   node sample.js --out_dir=output/shakespeare_char --start='ROMEO:' --num_samples=3 --max_new_tokens=300
  *
  * 生成是「自回归」的：每次只预测下一个字符，把它拼回输入，再预测下一个 …
  */
 
 import { GPT, GPTConfig } from './src/model.js';
+import { buildConfig, toOutputDir } from './src/args.js';
 import { initPool, shutdownPool } from './src/pool.js';
 
-import { buildConfig } from './src/args.js';
 import fs from 'node:fs';
 import { loadCheckpoint } from './src/checkpoint.js';
 import { loadMeta } from './src/tokenizer.js';
@@ -20,7 +20,7 @@ import path from 'node:path';
 
 const defaults = {
   init_from: 'resume',
-  out_dir: 'out-shakespeare-char',
+  out_dir: 'output/shakespeare_char',
   start: '\n', // 也可以用 'FILE:prompt.txt' 从文件读
   num_samples: 10,
   max_new_tokens: 500,
@@ -35,6 +35,8 @@ const defaults = {
 };
 
 const { cfg } = await buildConfig(defaults, process.argv.slice(2));
+// 产物统一进 output/：--out_dir=foo 这种裸名字也自动变成 output/foo
+cfg.out_dir = toOutputDir(cfg.out_dir);
 
 const ckptPath = path.join(cfg.out_dir, 'ckpt.json');
 if (!fs.existsSync(ckptPath)) {

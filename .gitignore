@@ -6,6 +6,8 @@ pnpm-debug.log*
 
 # ---------- 训练 / 采样产物 ----------
 # ckpt.json 每个约 5.6 MB（权重 base64），可用 node train.js 重新生成
+# 统一放在 output/ 下，目录名 = 数据集目录名（output/<文件名__内容hash>/）；out-*/ 是旧版命名的遗留，兼容忽略
+/output/
 out-*/
 ckpt*.json
 *.ckpt
