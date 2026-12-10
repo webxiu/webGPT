@@ -11,6 +11,7 @@
     "gradcheck": "node gradcheck.js",
     "bench": "node bench.js",
     "train": "node train.js config/train_shakespeare_char.js --device=cpu --compile=False --eval_iters=20 --log_interval=1 --block_size=64 --batch_size=12 --n_layer=4 --n_head=4 --n_embd=128 --max_iters=2000 --lr_decay_iters=2000 --dropout=0.0",
+    "train:max": "node train.js config/train_shakespeare_char.js --device=cpu --compile=False --eval_iters=20 --log_interval=1 --block_size=128 --batch_size=12 --n_layer=6 --n_head=4 --n_embd=256 --max_iters=5000 --lr_decay_iters=2000 --dropout=0.0",
     "train:quick": "node train.js config/train_shakespeare_char.js --block_size=64 --batch_size=12 --n_layer=4 --n_head=4 --n_embd=128 --max_iters=200 --lr_decay_iters=200 --eval_interval=50 --eval_iters=10 --log_interval=10 --dropout=0.0",
     "sample": "node sample.js --out_dir=output/shakespeare_char"
   },
